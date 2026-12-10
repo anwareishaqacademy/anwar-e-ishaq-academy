@@ -1,1 +1,0 @@
-# anwar-e-ishaq-academy
