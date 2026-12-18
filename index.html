@@ -1623,20 +1623,33 @@ function toDriveFolderEmbed(url){
   return m ? "https://drive.google.com/embeddedfolderview?id="+m[1]+"#list" : "";
 }
 function hydrateStudentCards(configUrl){
-  return fetch(configUrl+"?v="+Date.now(),{cache:"no-store"}).then(function(res){return res.json();}).then(function(cfg){
+  return fetch(configUrl+"?v="+Date.now(),{cache:"no-store"}).then(function(res){
+    if(!res.ok) throw new Error("config "+res.status);
+    return res.json();
+  }).then(function(cfg){
     var map=[
-      {badgeId:"pdf-status",frameId:"pdf-frame",url:cfg.pdfFolder},
-      {badgeId:"media-status",frameId:"media-frame",url:cfg.mediaFolder}
+      {key:"pdfNotes",url:cfg.pdfFolder},
+      {key:"avLectures",url:cfg.mediaFolder}
     ];
+    var changed=false;
     map.forEach(function(item){
-      var badge=document.getElementById(item.badgeId);
-      var frame=document.getElementById(item.frameId);
       var embedUrl=toDriveFolderEmbed(item.url||"");
-      if(!embedUrl){ if(badge) badge.textContent="لنک لگنا باقی ہے"; return; }
-      if(badge){ badge.textContent="لوڈ ہو رہا ہے"; badge.className="chip chip-green"; }
-      if(frame) frame.src=embedUrl;
+      if(!embedUrl) return;
+      var id=embedUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/)[1];
+      if(!driveCfg[item.key] || driveCfg[item.key].id!==id || driveCfg[item.key].url!==item.url){
+        driveCfg[item.key]={id:id,url:item.url};
+        changed=true;
+      }
     });
-  }).catch(function(){});
+    if(changed){
+      try{ DataLayer.write("aie2_drive",driveCfg); }catch(e){}
+    }
+    /* renderLectures() hi badge ko "منسلک ہے — کھولیں" karta hai aur
+       pdf-frame/media-frame iframe banata hai. Sirf badge badalna kaafi
+       nahi tha: frame maujood na ho to data phir bhi nazar nahi aata,
+       aur badge "لوڈ ہو رہا ہے" par atka rehta tha. */
+    renderLectures();
+  }).catch(function(){ renderLectures(); });
 }
 function renderLectures(){
   var pdf=driveCfg.pdfNotes;
@@ -2320,7 +2333,7 @@ $("copyNumBtn").addEventListener("click", function(){ copyText("03425363498"); }
 $("copyNumBtn2").addEventListener("click", function(){ copyText("03425363498"); });
 
 /* ---------------- PWA: install + offline (v11) ---------------- */
-if("serviceWorker" in navigator){ window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }
+if("serviceWorker" in navigator){ window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").then(function(reg){ if(reg && reg.update) reg.update(); }).catch(function(){}); }); }
 var deferredInstallPrompt=null;
 window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); deferredInstallPrompt=e; var b=$("installAppBtn"); if(b) b.style.display=""; });
 window.addEventListener("appinstalled", function(){ deferredInstallPrompt=null; var b=$("installAppBtn"); if(b) b.style.display="none"; });
