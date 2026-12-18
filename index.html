@@ -1421,7 +1421,7 @@ var DataLayer={
   getQuestions:function(){ return DataLayer.read("aie2_qs", EMBED.QS); },
   saveQuestions:function(list){ DataLayer.write("aie2_qs", list); },
   /* --- Drive folder links --- */
-  getDriveCfg:function(){ return DataLayer.read("aie2_drive", {}); },
+  getDriveCfg:function(){ var c=DataLayer.read("aie2_drive", {}); if(!c.pdfNotes||!c.pdfNotes.id) c.pdfNotes={id:"1b6CDi9jUJEP9nbr6QTUbfOyl9eYxcv_G"}; if(!c.avLectures||!c.avLectures.id) c.avLectures={id:"1IqN7K1rHoxXcXZUAnaQk4oDK-svc22jM"}; return c; },
   setDriveFolder:function(key, folder){
     var cfg=DataLayer.getDriveCfg(); cfg[key]=folder;
     DataLayer.write("aie2_drive", cfg); return cfg;
