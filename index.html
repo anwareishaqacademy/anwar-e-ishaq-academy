@@ -3154,7 +3154,7 @@ renderAll();
           changed=true;
         }
       });
-      if(changed){ driveCfg=cfg; DataLayer.write("aie2_drive", cfg); renderDriveAdmin(); }
+      if(changed){ driveCfg=cfg; DataLayer.write("aie2_drive", cfg); renderDriveAdmin(); if(typeof renderLibrary==="function") renderLibrary(); if(typeof renderLectures==="function") renderLectures(); if(typeof renderAll==="function") renderAll(); }
     }, noop);
   }
 
