@@ -344,7 +344,7 @@
           <span class="mb-t">پی ڈی ایف نوٹس <span class="en">(PDF Notes)</span></span>
           <span class="mb-s" id="pdfBtnHint">فولڈر لنک لگتے ہی تمام PDF نوٹس یہاں دکھیں گے۔</span>
         </span>
-        <span class="chip chip-warn" id="pdfChip">لنک لگنا باقی ہے</span>
+        <span class="chip chip-warn" id="pdf-status">لنک لگنا باقی ہے</span>
       </button>
       <div class="media-area" id="pdfNotesArea" hidden></div>
 
@@ -354,7 +354,7 @@
           <span class="mb-t">آڈیو / ویڈیو لیکچرز <span class="en">(Audio/Video Lectures)</span></span>
           <span class="mb-s" id="avBtnHint">فولڈر لنک لگتے ہی تمام آڈیو/ویڈیو لیکچرز یہاں دکھیں گے۔</span>
         </span>
-        <span class="chip chip-warn" id="avChip">لنک لگنا باقی ہے</span>
+        <span class="chip chip-warn" id="media-status">لنک لگنا باقی ہے</span>
       </button>
       <div class="media-area" id="avLecturesArea" hidden></div>
     </div>
@@ -1617,6 +1617,27 @@ function renderAnnouncements(){
   }).join("") : '<p class="muted small">ابھی کوئی اعلان نہیں۔</p>';
 }
 var pdfOpen=false, avOpen=false;
+function toDriveFolderEmbed(url){
+  url=url||"";
+  var m=url.match(/folders\/([a-zA-Z0-9_-]+)/)||url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  return m ? "https://drive.google.com/embeddedfolderview?id="+m[1]+"#list" : "";
+}
+function hydrateStudentCards(configUrl){
+  return fetch(configUrl+"?v="+Date.now(),{cache:"no-store"}).then(function(res){return res.json();}).then(function(cfg){
+    var map=[
+      {badgeId:"pdf-status",frameId:"pdf-frame",url:cfg.pdfFolder},
+      {badgeId:"media-status",frameId:"media-frame",url:cfg.mediaFolder}
+    ];
+    map.forEach(function(item){
+      var badge=document.getElementById(item.badgeId);
+      var frame=document.getElementById(item.frameId);
+      var embedUrl=toDriveFolderEmbed(item.url||"");
+      if(!embedUrl){ if(badge) badge.textContent="لنک لگنا باقی ہے"; return; }
+      if(badge){ badge.textContent="لوڈ ہو رہا ہے"; badge.className="chip chip-green"; }
+      if(frame) frame.src=embedUrl;
+    });
+  }).catch(function(){});
+}
 function renderLectures(){
   var pdf=driveCfg.pdfNotes;
   var av=driveCfg.avLectures || driveCfg.lectures;
@@ -1626,11 +1647,11 @@ function renderLectures(){
     pArea.hidden=!pdfOpen;
     if(pdf && pdf.id){
       $("pdfBtnHint").textContent="فولڈر منسلک ہے — بٹن دبائیں، PDF نوٹس اسی ایپ کے اندر کھل جائیں گے۔";
-      var pc=$("pdfChip"); pc.textContent="منسلک ہے — کھولیں"; pc.className="chip chip-green";
-      pArea.innerHTML='<iframe class="drive-frame" title="پی ڈی ایف نوٹس فولڈر" src="https://drive.google.com/embeddedfolderview?id='+encodeURIComponent(pdf.id)+'#grid"></iframe><p class="small muted" style="margin-top:8px">کسی PDF فائل پر کلک کریں — نوٹس ڈرائیو ویوئر میں اسی ایپ کے اندر کھل جائے گا۔ (یہ فولڈر اسی فون پر منسلک کیا گیا ہے۔)</p>';
+      var pc=$("pdf-status"); pc.textContent="منسلک ہے — کھولیں"; pc.className="chip chip-green";
+      pArea.innerHTML='<iframe id="pdf-frame" class="drive-frame" title="پی ڈی ایف نوٹس فولڈر" src="https://drive.google.com/embeddedfolderview?id='+encodeURIComponent(pdf.id)+'#grid"></iframe><p class="small muted" style="margin-top:8px">کسی PDF فائل پر کلک کریں — نوٹس ڈرائیو ویوئر میں اسی ایپ کے اندر کھل جائے گا۔ (یہ فولڈر اسی فون پر منسلک کیا گیا ہے۔)</p>';
     }else{
       $("pdfBtnHint").textContent="فولڈر لنک لگتے ہی تمام PDF نوٹس یہاں دکھیں گے۔";
-      var pc2=$("pdfChip"); pc2.textContent="لنک لگنا باقی ہے"; pc2.className="chip chip-warn";
+      var pc2=$("pdf-status"); pc2.textContent="لنک لگنا باقی ہے"; pc2.className="chip chip-warn";
       pArea.innerHTML='<div class="lock-box"><p style="font-size:16.5px"><strong>PDF Notes — Secure Library</strong><p><a href="https://pakquizhub.pages.dev/#pdflibrary" target="_blank" rel="noopener">311 PDF کتابیں یہاں پڑھیں (Download نہیں ہوگا)</a></p></p><p class="small muted" style="margin-top:5px">اکیڈمی جیسے ہی ایڈمن پینل سے PDF Notes کا ڈرائیو فولڈر منسلک کرے گی، تمام نوٹس یہیں دکھنے لگیں گے۔ فی الحال کوئی لنک نہیں لگایا گیا۔</p></div>';
     }
   }
@@ -1639,11 +1660,11 @@ function renderLectures(){
     aArea.hidden=!avOpen;
     if(av && av.id){
       $("avBtnHint").textContent="فولڈر منسلک ہے — بٹن دبائیں، لیکچرز اسی ایپ کے اندر کھل جائیں گے۔ نیا لیکچر فولڈر میں سب سے اوپر ہوتا ہے۔";
-      var ac=$("avChip"); ac.textContent="منسلک ہے — کھولیں"; ac.className="chip chip-green";
-      aArea.innerHTML='<iframe class="drive-frame" title="آڈیو / ویڈیو لیکچرز فولڈر" src="https://drive.google.com/embeddedfolderview?id='+encodeURIComponent(av.id)+'#grid"></iframe><p class="small muted" style="margin-top:8px">کسی فائل پر کلک کریں — لیکچر ڈرائیو پلیئر میں اسی ایپ کے اندر چل جائے گا۔ (یہ فولڈر اسی فون پر منسلک کیا گیا ہے۔)</p>';
+      var ac=$("media-status"); ac.textContent="منسلک ہے — کھولیں"; ac.className="chip chip-green";
+      aArea.innerHTML='<iframe id="media-frame" class="drive-frame" title="آڈیو / ویڈیو لیکچرز فولڈر" src="https://drive.google.com/embeddedfolderview?id='+encodeURIComponent(av.id)+'#grid"></iframe><p class="small muted" style="margin-top:8px">کسی فائل پر کلک کریں — لیکچر ڈرائیو پلیئر میں اسی ایپ کے اندر چل جائے گا۔ (یہ فولڈر اسی فون پر منسلک کیا گیا ہے۔)</p>';
     }else{
       $("avBtnHint").textContent="فولڈر لنک لگتے ہی تمام آڈیو/ویڈیو لیکچرز یہاں دکھیں گے۔";
-      var ac2=$("avChip"); ac2.textContent="لنک لگنا باقی ہے"; ac2.className="chip chip-warn";
+      var ac2=$("media-status"); ac2.textContent="لنک لگنا باقی ہے"; ac2.className="chip chip-warn";
       aArea.innerHTML='<div class="lock-box"><p style="font-size:16.5px"><strong>آڈیو / ویڈیو لیکچرز — Secure</strong><p>لیکچرز محفوظ طریقے سے یہیں آئیں گے، لنک شیئر نہیں ہوگا۔</p></p><p class="small muted" style="margin-top:5px">اکیڈمی جیسے ہی ایڈمن پینل سے لیکچرز کا ڈرائیو فولڈر منسلک کرے گی، تمام لیکچرز یہیں دکھنے لگیں گے۔ فی الحال کوئی لنک نہیں لگایا گیا۔</p></div>';
     }
   }
@@ -2880,6 +2901,7 @@ fillRegSelects();
 fillOlSubjectSelect();
 applyFont();
 renderAll();
+hydrateStudentCards("student-config.json");
 </script>
 
 <!-- ================= FIREBASE BACKEND (Phase 1) =================
