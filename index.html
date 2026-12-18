@@ -1421,7 +1421,7 @@ var DataLayer={
   getQuestions:function(){ return DataLayer.read("aie2_qs", EMBED.QS); },
   saveQuestions:function(list){ DataLayer.write("aie2_qs", list); },
   /* --- Drive folder links --- */
-  getDriveCfg:function(){ var c=DataLayer.read("aie2_drive", {}); if(!c.pdfNotes||!c.pdfNotes.id) c.pdfNotes={id:"1b6CDi9jUJEP9nbr6QTUbfOyl9eYxcv_G"}; if(!c.avLectures||!c.avLectures.id) c.avLectures={id:"1IqN7K1rHoxXcXZUAnaQk4oDK-svc22jM"}; return c; },
+  getDriveCfg:function(){ var c=DataLayer.read("aie2_drive", {}); if(c.pdfNotes&&c.pdfNotes.id==="1b6CDi9jUJEP9nbr6QTUbfOyl9eYxcv_G") c.pdfNotes={id:"1XATD0ZqHqfdEqh90llHy7prtCByMPOB3"}; if(c.avLectures&&c.avLectures.id==="1IqN7K1rHoxXcXZUAnaQk4oDK-svc22jM") c.avLectures={id:"1b6CDi9jUJEP9nbr6QTUbfOyl9eYxcv_G"}; if(!c.pdfNotes||!c.pdfNotes.id) c.pdfNotes={id:"1XATD0ZqHqfdEqh90llHy7prtCByMPOB3"}; if(!c.avLectures||!c.avLectures.id) c.avLectures={id:"1b6CDi9jUJEP9nbr6QTUbfOyl9eYxcv_G"}; return c; },
   setDriveFolder:function(key, folder){
     var cfg=DataLayer.getDriveCfg(); cfg[key]=folder;
     DataLayer.write("aie2_drive", cfg); return cfg;
@@ -3147,7 +3147,7 @@ renderAll();
         var key=m[0], urlF=m[1], idF=m[2];
         if(!(urlF in d)) return;
         var url=d[urlF]||"";
-        if(!url){ if(cfg[key]){ delete cfg[key]; changed=true; } return; }
+        if(!url){ var defId=(key==="pdfNotes"?"1XATD0ZqHqfdEqh90llHy7prtCByMPOB3":(key==="avLectures"?"1b6CDi9jUJEP9nbr6QTUbfOyl9eYxcv_G":"")); if(defId && (!cfg[key] || !cfg[key].id)){ cfg[key]={id:defId}; changed=true; } return; }
         var id=d[idF]||parseDriveFolderId(url)||"";
         if(!cfg[key] || cfg[key].url!==url || cfg[key].id!==id){
           cfg[key]={id:id, url:url, savedAt:(cfg[key]&&cfg[key].savedAt)||""};
@@ -3214,9 +3214,9 @@ renderAll();
       }
       return list;
     };
-    function pushDrive(){
+    function pushDrive(cOverride){
       if(!AEI.isAdmin || !AEI.currentUser) return;
-      var c=driveCfg||{};
+      var c=cOverride||driveCfg||{};
       function u(k){ return (c[k]&&c[k].url)?c[k].url:""; }
       function i(k){ return (c[k]&&c[k].id)?c[k].id:""; }
       db.collection("driveFolders").doc("config").set({
@@ -3226,9 +3226,9 @@ renderAll();
       }, {merge:true}).catch(noop);
     }
     o=DataLayer.setDriveFolder;
-    DataLayer.setDriveFolder=function(key,folder){ var r=o(key,folder); pushDrive(); return r; };
+    DataLayer.setDriveFolder=function(key,folder){ var r=o(key,folder); driveCfg=r; pushDrive(r); return r; };
     o=DataLayer.removeDriveFolder;
-    DataLayer.removeDriveFolder=function(key){ var r=o(key); pushDrive(); return r; };
+    DataLayer.removeDriveFolder=function(key){ var r=o(key); driveCfg=r; pushDrive(r); return r; };
   }
 
   /* ---------- Auth state: kaun login hai, kya woh admin hai ---------- */
