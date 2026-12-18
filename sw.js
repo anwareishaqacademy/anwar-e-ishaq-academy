@@ -1,11 +1,11 @@
 /* Anwar-e-Ishaq Academy — service worker (v13).
    Same cache-first (stale-while-revalidate) navigation fix as v12, so the
    installed app opens INSTANTLY even on a slow connection; the network
-   refreshes the cache in the background. Cache bumped to aei-v13 so the
+   refreshes the cache in the background. Cache bumped to aei-v14 so the
    v13 page (with the Netlify-badge hide) replaces the old cache on activate.
    Same-origin files only; Firebase, fonts and other external requests go
    straight to the network. */
-var CACHE = "aei-v13";
+var CACHE = "aei-v14";
 var SHELL = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(SHELL); }).catch(function(){}).then(function(){ return self.skipWaiting(); }));
