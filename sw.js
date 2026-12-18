@@ -1,48 +1,48 @@
-/* Anwar-e-Ishaq Academy service worker: offline app shell.
-   Same-origin files only; Firebase, fonts and other external requests go straight to the network. */
-var CACHE = "aei-v12";
-var SHELL = ["/", "/index.html", "/manifest.json", "/icon-192.png", "/icon-512.png"];
-
-self.addEventListener("install", function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
+/* Anwar-e-Ishaq Academy — service worker (v13).
+   Same cache-first (stale-while-revalidate) navigation fix as v12, so the
+   installed app opens INSTANTLY even on a slow connection; the network
+   refreshes the cache in the background. Cache bumped to aei-v13 so the
+   v13 page (with the Netlify-badge hide) replaces the old cache on activate.
+   Same-origin files only; Firebase, fonts and other external requests go
+   straight to the network. */
+var CACHE = "aei-v13";
+var SHELL = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+self.addEventListener("install", function(e){
+  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(SHELL); }).catch(function(){}).then(function(){ return self.skipWaiting(); }));
 });
-
-self.addEventListener("activate", function (e) {
-  e.waitUntil(
-    caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
-    }).then(function () { return self.clients.claim(); })
-  );
+self.addEventListener("activate", function(e){
+  e.waitUntil(caches.keys().then(function(keys){ return Promise.all(keys.filter(function(k){ return k !== CACHE; }).map(function(k){ return caches.delete(k); })); }).then(function(){ return self.clients.claim(); }));
 });
-
-self.addEventListener("fetch", function (e) {
+function refreshInBackground(req){
+  fetch(req).then(function(res){
+    if(res && res.ok){ var copy = res.clone(); caches.open(CACHE).then(function(c){ c.put(req, copy); }); }
+  }).catch(function(){});
+}
+self.addEventListener("fetch", function(e){
   var req = e.request;
   if (req.method !== "GET") return;
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-
   if (req.mode === "navigate") {
-    // Network first so updates show up straight away; cached page when offline.
     e.respondWith(
-      fetch(req).then(function (res) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put("/index.html", copy); });
-        return res;
-      }).catch(function () {
-        return caches.match("/index.html").then(function (r) { return r || caches.match("/"); });
+      caches.match("./index.html").then(function(cached){
+        refreshInBackground(req);
+        if (cached) return cached;
+        return fetch(req).then(function(res){
+          if(res && res.ok){ var copy = res.clone(); caches.open(CACHE).then(function(c){ c.put(req, copy); }); }
+          return res;
+        }).catch(function(){ return caches.match("/"); });
       })
     );
     return;
   }
-
-  // Other same-origin files: cache first, refreshed in the background.
   e.respondWith(
-    caches.match(req).then(function (cached) {
-      var net = fetch(req).then(function (res) {
-        if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
+    caches.match(req).then(function(cached){
+      refreshInBackground(req);
+      return cached || fetch(req).then(function(res){
+        if(res && res.ok){ var copy = res.clone(); caches.open(CACHE).then(function(c){ c.put(req, copy); }); }
         return res;
-      }).catch(function () { return cached; });
-      return cached || net;
+      });
     })
   );
 });

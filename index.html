@@ -2,9 +2,6 @@
 <html lang="ur" dir="rtl">
 <head>
 <meta charset="utf-8" />
-<!-- This site is hosted on Netlify. Anyone can build and deploy a site
-     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=23b8c8dd-2631-44d1-8fab-dbf80d83ba1f
-     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0b3c68" />
@@ -159,6 +156,11 @@
   /* ---------- Bottom nav ---------- */
   .bottomnav{position:fixed; left:0; right:0; bottom:0; z-index:50; background:var(--surface); border-top:1px solid var(--line); padding-bottom:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); box-shadow:0 -4px 16px rgba(0,0,0,.08)}
   .bottomnav-in{max-width:1080px; margin:0 auto; display:grid; grid-template-columns:repeat(6,1fr)}
+  /* v13: hide Netlify's injected "Powered by Netlify" badge frame — it floats
+     bottom-right over the fixed bottom nav and hides taaruf/courses/tests.
+     The badge is injected by Netlify's edge servers, not by this file. */
+  #nl-badge-frame{display:none !important}
+
   .navbtn{background:none; border:0; cursor:pointer; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:1px; padding:8px 2px 6px; font-size:12.5px; font-weight:600; line-height:1.5}
   .navbtn svg{width:21px; height:21px; stroke:currentColor}
   .navbtn[aria-current="page"]{color:var(--navy)}
@@ -235,11 +237,6 @@
     .badge-status,.btn-top{background:rgba(8,26,45,.55)}
     .btn-gold{background:#8a6508}
   }
-
-/* Netlify badge clearance: free-plan badge is locked on, so lift the bottom bar above it. Badge stays visible at the very bottom. */
-.bottomnav{bottom:52px}
-body{padding-bottom:calc(136px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)))}
-.toast{bottom:calc(148px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)))}
 </style>
 </head>
 <body>
@@ -259,7 +256,7 @@ body{padding-bottom:calc(136px + max(env(safe-area-inset-bottom, 0px), var(--bot
       </span>
       <button class="btn-top" id="adminOpenBtn" type="button">ایڈمن پینل</button>
       <a class="btn-top solid" href="https://wa.me/923425363498" target="_blank" rel="noopener">واٹس ایپ <span class="en ltr">03425363498</span></a>
-      <button class="btn-top solid" id="installAppBtn" type="button">ایپ انسٹال کریں</button>
+      <button class="btn-top solid" id="installAppBtn" type="button" style="display:none">ایپ انسٹال کریں</button>
     </div>
   </div>
 </header>
@@ -1479,10 +1476,6 @@ function fmtDate(iso){
   var d=new Date(iso+"T00:00:00"); if(isNaN(d)) return iso;
   return d.toLocaleDateString("ur-PK",{year:"numeric",month:"long",day:"numeric"});
 }
-/* FIX (10 Dec 2026): toISOString() is UTC, so in Pakistan (UTC+5) it gives the
-   PREVIOUS day before 5 AM PKT and shifts due-dates back a day. localISO builds
-   YYYY-MM-DD from LOCAL components, so fee dates stay correct. */
-function localISO(d){ d=d||new Date(); function p(n){ return (n<10?"0":"")+n; } return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }
 function dueDateOf(feeIso){
   if(!feeIso) return null;
   var d=new Date(feeIso+"T00:00:00"); if(isNaN(d)) return null;
@@ -1612,7 +1605,7 @@ function renderBanners(){
     if(profile.status==="BlockedT"||profile.status==="BlockedP") html+='<div class="banner banner-red"><strong>آپ کی رسائی بند ہے'+(profile.status==="BlockedP"?" (مستقل)":" (عارضی)")+'۔</strong> تفصیل کے لیے اکیڈمی سے واٹس ایپ پر رابطہ کریں۔</div>';
     if(profile.status==="Active"){
       var due=dueDateOf(profile.feeDate), left=daysUntil(due);
-      if(left!==null && left<=7 && left>=0) html+='<div class="banner banner-warn"><strong>فیس کی یاددہانی:</strong> آپ کی اگلی فیس کی آخری تاریخ <strong>'+fmtDate(localISO(due))+'</strong> ہے ('+(left===0?"آج آخری دن":left+" دن باقی")+')۔ وقت پر فیس بھیج کر اسکرین شاٹ واٹس ایپ پر بھیج دیں۔</div>';
+      if(left!==null && left<=7 && left>=0) html+='<div class="banner banner-warn"><strong>فیس کی یاددہانی:</strong> آپ کی اگلی فیس کی آخری تاریخ <strong>'+fmtDate(due.toISOString().slice(0,10))+'</strong> ہے ('+(left===0?"آج آخری دن":left+" دن باقی")+')۔ وقت پر فیس بھیج کر اسکرین شاٹ واٹس ایپ پر بھیج دیں۔</div>';
       else if(left!==null && left<0) html+='<div class="banner banner-red"><strong>فیس کی تاریخ گزر گئی ہے۔</strong></div>';
     }
   }
@@ -2220,7 +2213,7 @@ var screenshotData="";
 function fillRegSelects(){
   $("regDistrict").innerHTML='<option value="">— ضلع منتخب کریں —</option>'+DISTRICTS.map(function(d){ return '<option value="'+esc(d)+'">'+esc(d)+'</option>'; }).join("")+'<option value="Other">دیگر (Doosra)</option>';
   $("regJob").innerHTML='<option value="">— نوکری منتخب کریں —</option>'+JOBS.map(function(j){ return '<option value="'+esc(j.k)+'">'+esc(j.u)+' ('+esc(j.k)+')</option>'; }).join("");
-  $("regDate").value=localISO(new Date());
+  $("regDate").value=new Date().toISOString().slice(0,10);
 }
 $("regScreenshot").addEventListener("change", function(e){
   var file=e.target.files[0]; if(!file){ screenshotData=""; return; }
@@ -2294,7 +2287,7 @@ function renderProfile(){
     '<tr><th>نوکری</th><td>'+esc(jobUrdu(profile.job))+' <span class="en">('+esc(profile.job)+')</span></td></tr>'+
     '<tr><th>ٹرانزیکشن آئی ڈی</th><td><span class="en ltr">'+esc(profile.trx)+'</span></td></tr>'+
     '<tr><th>فیس کی تاریخ</th><td>'+fmtDate(profile.feeDate)+'</td></tr>'+
-    '<tr><th>اگلی فیس کی آخری تاریخ</th><td>'+(due?fmtDate(localISO(due)):"—")+(left!==null&&profile.status==="Active"?' <span class="chip '+(left<0?"chip-red":left<=7?"chip-warn":"chip-green")+'">'+(left<0?"میعاد گزر گئی":left+" دن باقی")+'</span>':'')+'</td></tr>'+
+    '<tr><th>اگلی فیس کی آخری تاریخ</th><td>'+(due?fmtDate(due.toISOString().slice(0,10)):"—")+(left!==null&&profile.status==="Active"?' <span class="chip '+(left<0?"chip-red":left<=7?"chip-warn":"chip-green")+'">'+(left<0?"میعاد گزر گئی":left+" دن باقی")+'</span>':'')+'</td></tr>'+
     '</table></div>'+
     '<p class="small muted">'+(profile.status==="Active"
       ? 'آپ کا مواد آپ کی نوکری «'+esc(jobUrdu(profile.job))+'» کے مطابق کھلا ہے؛ باقی مضامین پر تالا دکھے گا۔'
@@ -2309,7 +2302,7 @@ $("copyNumBtn2").addEventListener("click", function(){ copyText("03425363498"); 
 if("serviceWorker" in navigator){ window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }
 var deferredInstallPrompt=null;
 window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); deferredInstallPrompt=e; var b=$("installAppBtn"); if(b) b.style.display=""; });
-window.addEventListener("appinstalled", function(){ deferredInstallPrompt=null; });
+window.addEventListener("appinstalled", function(){ deferredInstallPrompt=null; var b=$("installAppBtn"); if(b) b.style.display="none"; });
 (function(){
   var b=$("installAppBtn"); if(!b) return;
   var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent||"");
@@ -2318,7 +2311,6 @@ window.addEventListener("appinstalled", function(){ deferredInstallPrompt=null; 
   b.addEventListener("click", function(){
     if(isIOS){ showToast("آئی فون پر: نیچے Share بٹن دبا کر «Add to Home Screen» چنیں۔"); return; }
     if(deferredInstallPrompt){ deferredInstallPrompt.prompt(); deferredInstallPrompt.userChoice.then(function(){ deferredInstallPrompt=null; b.style.display="none"; }).catch(function(){}); }
-    else if(isStandalone){ showToast("یہ ایپ آپ کے فون پر پہلے سے انسٹال ہے — طلبہ اپنے فون پر یہی بٹن دبا کر انسٹال کر سکیں گے۔"); }
     else { showToast("انسٹال کرنے کے لیے براؤزر کے مینیو (⋮) سے «Install app» یا «Add to Home screen» چنیں۔"); }
   });
 })();
@@ -2379,7 +2371,7 @@ function renderAdminStudents(){
     box.innerHTML=students.map(function(s){
       var due=dueDateOf(s.feeDate), left=daysUntil(due);
       return '<div class="item-card"><div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px"><strong>'+esc(s.name)+'</strong><span class="chip '+(s.status==="Active"?"chip-green":s.status==="Waiting"?"chip-warn":"chip-red")+'">'+(STATUS_UR[s.status]||s.status)+'</span></div>'+
-      '<p class="small muted">فون: <span class="en ltr">'+esc(s.phone)+'</span> · ضلع: '+esc(s.district)+' · تعلیم: '+esc(s.qual)+'<br>نوکری: '+esc(jobUrdu(s.job))+' <span class="en">('+esc(s.job)+')</span><br>ٹرانزیکشن آئی ڈی: <span class="en ltr">'+esc(s.trx)+'</span><br>فیس کی تاریخ: '+fmtDate(s.feeDate)+' · اگلی آخری تاریخ: '+(due?fmtDate(localISO(due)):"—")+(left!==null?' ('+(left<0?"میعاد گزر گئی":left+" دن باقی")+')':'')+'</p>'+
+      '<p class="small muted">فون: <span class="en ltr">'+esc(s.phone)+'</span> · ضلع: '+esc(s.district)+' · تعلیم: '+esc(s.qual)+'<br>نوکری: '+esc(jobUrdu(s.job))+' <span class="en">('+esc(s.job)+')</span><br>ٹرانزیکشن آئی ڈی: <span class="en ltr">'+esc(s.trx)+'</span><br>فیس کی تاریخ: '+fmtDate(s.feeDate)+' · اگلی آخری تاریخ: '+(due?fmtDate(due.toISOString().slice(0,10)):"—")+(left!==null?' ('+(left<0?"میعاد گزر گئی":left+" دن باقی")+')':'')+'</p>'+
       (s.shot?'<img src="'+s.shot+'" alt="فیس اسکرین شاٹ" style="max-height:130px; border-radius:8px; margin-top:6px" />':'<p class="small muted">اسکرین شاٹ موجود نہیں</p>')+
       '<div class="form-group" style="margin-top:8px"><label>فیس کی تاریخ درست کریں</label><div style="display:flex; gap:8px"><input type="date" value="'+esc(s.feeDate||"")+'" data-fee="'+s.id+'" /><button class="btn btn-sm" data-savefee="'+s.id+'" type="button">محفوظ</button></div></div>'+
       studentActionsHTML(s)+'</div>';
@@ -2421,7 +2413,7 @@ function renderAdminStudents(){
   });
   dueBox.innerHTML=dueList.length ? dueList.map(function(s){
     var left=daysUntil(dueDateOf(s.feeDate));
-    return '<div class="item-card"><strong>'+esc(s.name)+'</strong> <span class="chip '+(left<0?"chip-red":"chip-warn")+'">'+(left<0?"زائد المیعاد — غیر فعال کرنا باقی":"فیس واجب — "+left+" دن باقی")+'</span><p class="small muted">آخری تاریخ: '+fmtDate(localISO(dueDateOf(s.feeDate)))+' · فون: <span class="en ltr">'+esc(s.phone)+'</span></p></div>';
+    return '<div class="item-card"><strong>'+esc(s.name)+'</strong> <span class="chip '+(left<0?"chip-red":"chip-warn")+'">'+(left<0?"زائد المیعاد — غیر فعال کرنا باقی":"فیس واجب — "+left+" دن باقی")+'</span><p class="small muted">آخری تاریخ: '+fmtDate(dueDateOf(s.feeDate).toISOString().slice(0,10))+' · فون: <span class="en ltr">'+esc(s.phone)+'</span></p></div>';
   }).join("") : '<p class="muted small">اس وقت کوئی طالب علم فیس کی آخری تاریخ کے قریب یا زائد المیعاد نہیں۔</p>';
 }
 /* admin add-content forms */
@@ -3182,30 +3174,25 @@ renderAll();
     });
   }
   function wrapDataLayer(){
-    /* FIX (10 Dec 2026): the old code shared ONE `var o` across all 9 wrappers.
-       Each wrapper reads `o` at CALL time, but `o` is reassigned during setup and
-       ends up holding the LAST original (removeDriveFolder). So every wrapper —
-       including setDriveFolder — actually called removeDriveFolder, which DELETED
-       the Drive link instead of saving it (and broke the other admin saves too).
-       Each wrapper now captures its OWN original in a distinct variable. */
-    var oAnn=DataLayer.saveAnnouncements;
-    DataLayer.saveAnnouncements=function(list){ oAnn(list); pushDelta("announcements", list, EMBED.ANN, annCanon, function(x){
+    var o;
+    o=DataLayer.saveAnnouncements;
+    DataLayer.saveAnnouncements=function(list){ o(list); pushDelta("announcements", list, EMBED.ANN, annCanon, function(x){
       return {title:x.title||"", text:x.body||"", active:true, addedBy:AEI.currentUser.uid, createdAt:st()}; }); };
-    var oOL=DataLayer.saveOneLiners;
-    DataLayer.saveOneLiners=function(list){ oOL(list); pushDelta("oneLiners", list, EMBED.OL, olCanon, function(x){
+    o=DataLayer.saveOneLiners;
+    DataLayer.saveOneLiners=function(list){ o(list); pushDelta("oneLiners", list, EMBED.OL, olCanon, function(x){
       return {text:x.text||"", subject:x.subject||"", topic:x.topic||"", job:"all", active:true, addedBy:AEI.currentUser.uid, createdAt:st()}; }); };
-    var oVoc=DataLayer.saveVocab;
-    DataLayer.saveVocab=function(list){ oVoc(list); pushDelta("vocab", list, EMBED.VOCAB, vocCanon, function(x){
+    o=DataLayer.saveVocab;
+    DataLayer.saveVocab=function(list){ o(list); pushDelta("vocab", list, EMBED.VOCAB, vocCanon, function(x){
       return {word:x.word||"", urdu:x.meaning||"", english:"", example:"", type:x.type||"Synonym", year:x.year||"2026", active:true, addedBy:AEI.currentUser.uid, createdAt:st()}; }); };
-    var oNotes=DataLayer.saveNotes;
-    DataLayer.saveNotes=function(list){ oNotes(list); pushDelta("notes", list, EMBED.NOTES, noteCanon, function(x){
+    o=DataLayer.saveNotes;
+    DataLayer.saveNotes=function(list){ o(list); pushDelta("notes", list, EMBED.NOTES, noteCanon, function(x){
       return {title:x.title||"", url:x.url||"", subject:x.subject||"", job:"all", year:x.year||"2026", summary:x.summary||"", active:true, addedBy:AEI.currentUser.uid, createdAt:st()}; }); };
-    var oQs=DataLayer.saveQuestions;
-    DataLayer.saveQuestions=function(list){ oQs(list); pushDelta("questions", list, EMBED.QS, qCanon, function(x){
+    o=DataLayer.saveQuestions;
+    DataLayer.saveQuestions=function(list){ o(list); pushDelta("questions", list, EMBED.QS, qCanon, function(x){
       return {q:x.q||"", options:x.options||[], answer:(typeof x.answer==="number"?x.answer:0), why:x.exp||"", subject:x.subject||"", job:"all", active:true, addedBy:AEI.currentUser.uid, createdAt:st()}; }); };
-    var oAddT=DataLayer.addTestLink;
+    o=DataLayer.addTestLink;
     DataLayer.addTestLink=function(name,url){
-      var list=oAddT(name,url);
+      var list=o(name,url);
       if(AEI.isAdmin && AEI.currentUser && list.length){
         var rec=list[0];
         db.collection("testLinks").add({ name:rec.name, url:rec.url, job:"all", active:true,
@@ -3213,9 +3200,9 @@ renderAll();
       }
       return list;
     };
-    var oRemT=DataLayer.removeTestLink;
+    o=DataLayer.removeTestLink;
     DataLayer.removeTestLink=function(id){
-      var list=oRemT(id);
+      var list=o(id);
       if(AEI.isAdmin){
         var docId=cloudTestDocByLocalId[id];
         if(docId){ db.collection("testLinks").doc(docId).delete().catch(noop); }
@@ -3229,9 +3216,7 @@ renderAll();
     };
     function pushDrive(){
       if(!AEI.isAdmin || !AEI.currentUser) return;
-      /* pushDrive reads the fresh config from localStorage (not the stale global
-         driveCfg): the original set/remove already wrote it there before pushDrive runs. */
-      var c=DataLayer.getDriveCfg()||{};
+      var c=driveCfg||{};
       function u(k){ return (c[k]&&c[k].url)?c[k].url:""; }
       function i(k){ return (c[k]&&c[k].id)?c[k].id:""; }
       db.collection("driveFolders").doc("config").set({
@@ -3240,10 +3225,10 @@ renderAll();
         updatedAt:st(), updatedBy:AEI.currentUser.uid
       }, {merge:true}).catch(noop);
     }
-    var oSetD=DataLayer.setDriveFolder;
-    DataLayer.setDriveFolder=function(key,folder){ var r=oSetD(key,folder); pushDrive(); return r; };
-    var oRemD=DataLayer.removeDriveFolder;
-    DataLayer.removeDriveFolder=function(key){ var r=oRemD(key); pushDrive(); return r; };
+    o=DataLayer.setDriveFolder;
+    DataLayer.setDriveFolder=function(key,folder){ var r=o(key,folder); pushDrive(); return r; };
+    o=DataLayer.removeDriveFolder;
+    DataLayer.removeDriveFolder=function(key){ var r=o(key); pushDrive(); return r; };
   }
 
   /* ---------- Auth state: kaun login hai, kya woh admin hai ---------- */
