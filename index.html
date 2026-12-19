@@ -1661,7 +1661,7 @@ function renderLectures(){
     if(pdf && pdf.id){
       $("pdfBtnHint").textContent="فولڈر منسلک ہے — بٹن دبائیں، PDF نوٹس اسی ایپ کے اندر کھل جائیں گے۔";
       var pc=$("pdf-status"); pc.textContent="منسلک ہے — کھولیں"; pc.className="chip chip-green";
-      pArea.innerHTML='<iframe id="pdf-frame" class="drive-frame" title="پی ڈی ایف نوٹس فولڈر" src="https://drive.google.com/embeddedfolderview?id='+encodeURIComponent(pdf.id)+'#grid"></iframe><p class="small muted" style="margin-top:8px">کسی PDF فائل پر کلک کریں — نوٹس ڈرائیو ویوئر میں اسی ایپ کے اندر کھل جائے گا۔ (یہ فولڈر اسی فون پر منسلک کیا گیا ہے۔)</p>';
+      pArea.innerHTML='<iframe id="pdf-frame" sandbox="allow-scripts allow-same-origin" class="drive-frame" title="پی ڈی ایف نوٹس فولڈر" src="https://drive.google.com/embeddedfolderview?id='+encodeURIComponent(pdf.id)+'#grid"></iframe><p class="small muted" style="margin-top:8px">کسی PDF فائل پر کلک کریں — نوٹس ڈرائیو ویوئر میں اسی ایپ کے اندر کھل جائے گا۔ (یہ فولڈر اسی فون پر منسلک کیا گیا ہے۔)</p>';
     }else{
       $("pdfBtnHint").textContent="فولڈر لنک لگتے ہی تمام PDF نوٹس یہاں دکھیں گے۔";
       var pc2=$("pdf-status"); pc2.textContent="لنک لگنا باقی ہے"; pc2.className="chip chip-warn";
@@ -1674,7 +1674,7 @@ function renderLectures(){
     if(av && av.id){
       $("avBtnHint").textContent="فولڈر منسلک ہے — بٹن دبائیں، لیکچرز اسی ایپ کے اندر کھل جائیں گے۔ نیا لیکچر فولڈر میں سب سے اوپر ہوتا ہے۔";
       var ac=$("media-status"); ac.textContent="منسلک ہے — کھولیں"; ac.className="chip chip-green";
-      aArea.innerHTML='<iframe id="media-frame" class="drive-frame" title="آڈیو / ویڈیو لیکچرز فولڈر" src="https://drive.google.com/embeddedfolderview?id='+encodeURIComponent(av.id)+'#grid"></iframe><p class="small muted" style="margin-top:8px">کسی فائل پر کلک کریں — لیکچر ڈرائیو پلیئر میں اسی ایپ کے اندر چل جائے گا۔ (یہ فولڈر اسی فون پر منسلک کیا گیا ہے۔)</p>';
+      aArea.innerHTML='<iframe id="media-frame" sandbox="allow-scripts allow-same-origin" class="drive-frame" title="آڈیو / ویڈیو لیکچرز فولڈر" src="https://drive.google.com/embeddedfolderview?id='+encodeURIComponent(av.id)+'#grid"></iframe><p class="small muted" style="margin-top:8px">کسی فائل پر کلک کریں — لیکچر ڈرائیو پلیئر میں اسی ایپ کے اندر چل جائے گا۔ (یہ فولڈر اسی فون پر منسلک کیا گیا ہے۔)</p>';
     }else{
       $("avBtnHint").textContent="فولڈر لنک لگتے ہی تمام آڈیو/ویڈیو لیکچرز یہاں دکھیں گے۔";
       var ac2=$("media-status"); ac2.textContent="لنک لگنا باقی ہے"; ac2.className="chip chip-warn";
@@ -1696,7 +1696,7 @@ function renderLectures(){
   var ex=$("extraFolderArea");
   if(ex){
     var nf=driveCfg.notesExtra;
-    ex.innerHTML = nf && nf.id ? '<h3 style="margin-top:14px">اضافی ڈرائیو فولڈر</h3><iframe class="drive-frame" title="اضافی فولڈر" src="https://drive.google.com/embeddedfolderview?id='+encodeURIComponent(nf.id)+'#grid"></iframe>' : "";
+    ex.innerHTML = nf && nf.id ? '<h3 style="margin-top:14px">اضافی ڈرائیو فولڈر</h3><iframe sandbox="allow-scripts allow-same-origin" class="drive-frame" title="اضافی فولڈر" src="https://drive.google.com/embeddedfolderview?id='+encodeURIComponent(nf.id)+'#grid"></iframe>' : "";
     if(nf && nf.id){
       var eb=document.createElement("button"); eb.className="btn-back folder-back"; eb.type="button"; eb.setAttribute("data-back-btn","1");
       eb.innerHTML='<span aria-hidden="true">→</span> واپس — پچھلے پیج پر جائیں <span class="en">(Back)</span>'; ex.appendChild(eb);
@@ -3306,5 +3306,5 @@ renderAll();
   subscribeContent();
 })();
 </script>
-</body>
+<script>document.addEventListener("contextmenu",function(e){if(e.target.closest&&e.target.closest(".drive-frame"))e.preventDefault();});</script></body>
 </html>
