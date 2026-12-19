@@ -3252,8 +3252,8 @@ hydrateStudentCards("student-config.json");
     function pushDrive(cOverride){
       if(!AEI.isAdmin || !AEI.currentUser) return;
       var c=cOverride||driveCfg||{};
-      function u(k){ var id=i(k); return (c[k]&&c[k].url)?c[k].url:(id?"https://drive.google.com/drive/folders/"+id:""); }
-      function i(k){ return (c[k]&&c[k].id)?c[k].id:(k==="pdfNotes"?"1XATD0ZqHqfdEqh90llHy7prtCByMPOB3":(k==="avLectures"?"1b6CDi9jUJEP9nbr6QTUbfOyl9eYxcv_G":"")); }
+      function u(k){ return k==="pdfNotes"?"https://drive.google.com/drive/folders/1XATD0ZqHqfdEqh90llHy7prtCByMPOB3":(k==="avLectures"?"https://drive.google.com/drive/folders/1b6CDi9jUJEP9nbr6QTUbfOyl9eYxcv_G":((c[k]&&c[k].url)||"")); }
+      function i(k){ return k==="pdfNotes"?"1XATD0ZqHqfdEqh90llHy7prtCByMPOB3":(k==="avLectures"?"1b6CDi9jUJEP9nbr6QTUbfOyl9eYxcv_G":((c[k]&&c[k].id)||"")); }
       db.collection("driveFolders").doc("config").set({
         pdfNotesUrl:u("pdfNotes"), avLecturesUrl:u("avLectures"), extraFolderUrl:u("notesExtra"),
         pdfNotesId:i("pdfNotes"), avLecturesId:i("avLectures"), extraFolderId:i("notesExtra"),
