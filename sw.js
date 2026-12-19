@@ -1,12 +1,12 @@
 /* Anwar-e-Ishaq Academy — service worker (v13).
    Same cache-first (stale-while-revalidate) navigation fix as v12, so the
    installed app opens INSTANTLY even on a slow connection; the network
-   refreshes the cache in the background. Cache bumped to aei-v17: navigation is network-first (cache is only an
+   refreshes the cache in the background. Cache bumped to aei-v18: navigation is network-first (cache is only an
    offline fallback) so an installed app can never keep showing a stale
    page with old "link baqi hai" badges after a fix goes live.
    Same-origin files only; Firebase, fonts and other external requests go
    straight to the network. */
-var CACHE = "aei-v17";
+var CACHE = "aei-v18";
 var SHELL = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){

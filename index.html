@@ -3252,7 +3252,7 @@ hydrateStudentCards("student-config.json");
     function pushDrive(cOverride){
       if(!AEI.isAdmin || !AEI.currentUser) return;
       var c=cOverride||driveCfg||{};
-      function u(k){ return (c[k]&&c[k].url)?c[k].url:""; }
+      function u(k){ return (c[k]&&c[k].url)?c[k].url:((c[k]&&c[k].id)?"https://drive.google.com/drive/folders/"+c[k].id:""); }
       function i(k){ return (c[k]&&c[k].id)?c[k].id:""; }
       db.collection("driveFolders").doc("config").set({
         pdfNotesUrl:u("pdfNotes"), avLecturesUrl:u("avLectures"), extraFolderUrl:u("notesExtra"),
