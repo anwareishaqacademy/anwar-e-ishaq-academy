@@ -1421,7 +1421,7 @@ var DataLayer={
   getQuestions:function(){ return DataLayer.read("aie2_qs", EMBED.QS); },
   saveQuestions:function(list){ DataLayer.write("aie2_qs", list); },
   /* --- Drive folder links --- */
-  getDriveCfg:function(){ var c=DataLayer.read("aie2_drive", {}); if(c.pdfNotes&&c.pdfNotes.id==="1b6CDi9jUJEP9nbr6QTUbfOyl9eYxcv_G") c.pdfNotes={id:"1XATD0ZqHqfdEqh90llHy7prtCByMPOB3"}; if(c.avLectures&&c.avLectures.id==="1IqN7K1rHoxXcXZUAnaQk4oDK-svc22jM") c.avLectures={id:"1b6CDi9jUJEP9nbr6QTUbfOyl9eYxcv_G"}; if(!c.pdfNotes||!c.pdfNotes.id) c.pdfNotes={id:"1XATD0ZqHqfdEqh90llHy7prtCByMPOB3"}; if(!c.avLectures||!c.avLectures.id) c.avLectures={id:"1b6CDi9jUJEP9nbr6QTUbfOyl9eYxcv_G"}; return c; },
+  getDriveCfg:function(){ return DataLayer.read("aie2_drive", {}); },
   setDriveFolder:function(key, folder){
     var cfg=DataLayer.getDriveCfg(); cfg[key]=folder;
     DataLayer.write("aie2_drive", cfg); return cfg;
@@ -2914,7 +2914,7 @@ fillRegSelects();
 fillOlSubjectSelect();
 applyFont();
 renderAll();
-hydrateStudentCards("student-config.json");
+/* student cards follow admin cloud config only */
 </script>
 
 <!-- ================= FIREBASE BACKEND (Phase 1) =================
@@ -3182,7 +3182,7 @@ hydrateStudentCards("student-config.json");
         var key=m[0], urlF=m[1], idF=m[2];
         if(!(urlF in d)) return;
         var url=d[urlF]||"";
-        if(!url){ var defId=(key==="pdfNotes"?"1XATD0ZqHqfdEqh90llHy7prtCByMPOB3":(key==="avLectures"?"1b6CDi9jUJEP9nbr6QTUbfOyl9eYxcv_G":"")); if(defId && (!cfg[key] || !cfg[key].id)){ cfg[key]={id:defId}; changed=true; } return; }
+        if(!url){ if(cfg[key]){ delete cfg[key]; changed=true; } return; }
         var id=d[idF]||parseDriveFolderId(url)||"";
         if(!cfg[key] || cfg[key].url!==url || cfg[key].id!==id){
           cfg[key]={id:id, url:url, savedAt:(cfg[key]&&cfg[key].savedAt)||""};
@@ -3249,21 +3249,19 @@ hydrateStudentCards("student-config.json");
       }
       return list;
     };
-    function pushDrive(cOverride){
+    function pushDrive(key,folder){
       if(!AEI.isAdmin || !AEI.currentUser) return;
-      var c=cOverride||driveCfg||{};
-      function u(k){ return k==="pdfNotes"?"https://drive.google.com/drive/folders/1XATD0ZqHqfdEqh90llHy7prtCByMPOB3":(k==="avLectures"?"https://drive.google.com/drive/folders/1b6CDi9jUJEP9nbr6QTUbfOyl9eYxcv_G":((c[k]&&c[k].url)||"")); }
-      function i(k){ return k==="pdfNotes"?"1XATD0ZqHqfdEqh90llHy7prtCByMPOB3":(k==="avLectures"?"1b6CDi9jUJEP9nbr6QTUbfOyl9eYxcv_G":((c[k]&&c[k].id)||"")); }
-      db.collection("driveFolders").doc("config").set({
-        pdfNotesUrl:u("pdfNotes"), avLecturesUrl:u("avLectures"), extraFolderUrl:u("notesExtra"),
-        pdfNotesId:i("pdfNotes"), avLecturesId:i("avLectures"), extraFolderId:i("notesExtra"),
-        updatedAt:st(), updatedBy:AEI.currentUser.uid
-      }, {merge:true}).catch(noop);
+      var map={pdfNotes:["pdfNotesUrl","pdfNotesId"],avLectures:["avLecturesUrl","avLecturesId"],notesExtra:["extraFolderUrl","extraFolderId"]};
+      var f=map[key]; if(!f) return;
+      var data={updatedAt:st(),updatedBy:AEI.currentUser.uid};
+      data[f[0]]=folder?(folder.url||(folder.id?"https://drive.google.com/drive/folders/"+folder.id:"")):"";
+      data[f[1]]=folder?(folder.id||""):"";
+      db.collection("driveFolders").doc("config").set(data,{merge:true}).catch(noop);
     }
     o=DataLayer.setDriveFolder;
-    DataLayer.setDriveFolder=function(key,folder){ var r=o(key,folder); driveCfg=r; pushDrive(r); return r; };
+    DataLayer.setDriveFolder=function(key,folder){ var r=o(key,folder); driveCfg=r; pushDrive(key,folder); return r; };
     o=DataLayer.removeDriveFolder;
-    DataLayer.removeDriveFolder=function(key){ var r=o(key); driveCfg=r; pushDrive(r); return r; };
+    DataLayer.removeDriveFolder=function(key){ var r=o(key); driveCfg=r; pushDrive(key,null); return r; };
   }
 
   /* ---------- Auth state: kaun login hai, kya woh admin hai ---------- */
